@@ -1,0 +1,149 @@
+Product Vision Refresh
+I'd like to rethink the product around a much bigger vision.
+Instead of individual EMG patches, imagine the long-term hardware as smart compression wearables (e.g. compression sleeves, shirts, shorts, or eventually a full ecosystem) with embedded sEMG sensors and IMUs. The hardware should disappear into the background—the value is not the sensors themselves, but the coaching and insights they enable.
+The goal is to build the first wearable operating system for muscular performance.
+Current wearables measure:
+Heart rate
+Sleep
+Steps
+Calories
+Our platform measures:
+Muscle activation
+Fatigue
+Symmetry
+Recovery
+Training stimulus
+Technique quality
+Estimated proximity to failure
+The UI should never feel like a medical device or an EMG dashboard. Users should almost never see raw EMG values, frequencies, RMS plots, or other biosignal metrics. Instead, translate all of the sensor data into clear, actionable coaching.
+Think Whoop meets an elite strength coach, not neuroscience software.
+Core Philosophy
+Users don't care about EMG.
+They care about:
+Building more muscle
+Getting stronger
+Avoiding injury
+Recovering better
+Knowing when to stop
+Knowing whether an exercise is actually working
+Everything in the app should answer one question:
+"What should I do next?"
+rather than
+"What is my EMG amplitude?"
+During a Workout
+As the user trains, the app should continuously combine:
+EMG streams
+IMU/motion data
+Workout history
+Exercise being performed
+Previous sessions
+Historical personal baseline
+to generate real-time coaching.
+Examples:
+Was this set close to failure?
+Estimated Reps In Reserve (RIR)
+Is one side compensating?
+Has technique started breaking down?
+Is the intended muscle actually being recruited?
+Is fatigue accumulating enough that another set provides diminishing returns?
+Is the user likely undertraining or overtraining?
+The app should produce recommendations such as:
+"One more hard set is likely sufficient."
+"Reduce weight by 10%."
+"Increase ROM."
+"Left side contributing less than right."
+"Chest activation plateaued after set 3."
+"Your triceps are limiting this movement."
+"You're compensating with your shoulders."
+"End this exercise and move on."
+These should feel like advice from a coach, not outputs from a sensor.
+Home Screen
+The home screen should be extremely simple.
+Show things like:
+Today's Readiness
+Chest
+Back
+Shoulders
+Arms
+Legs
+along with an overall readiness score.
+Example recommendations:
+"Avoid heavy pressing today."
+"Legs are fully recovered."
+"Back is still fatigued from yesterday."
+Users should immediately know what to train today.
+Exercise Analysis
+After every exercise, summarize:
+Target muscle stimulus
+Secondary muscle contribution
+Left/right symmetry
+Estimated RIR
+Fatigue accumulation
+Technique consistency
+Range of motion
+Tempo consistency
+Don't overwhelm users.
+Show only the insights that matter.
+Personalized Exercise Optimization
+One of the biggest long-term opportunities is helping users discover what works best for their body.
+For example:
+The user performs:
+Barbell Curl
+Preacher Curl
+Incline Dumbbell Curl
+The app eventually learns:
+"Incline Dumbbell Curls consistently produce 24% higher biceps stimulus for you."
+Similarly:
+"Wide-grip rows recruit your lats more effectively than close-grip rows."
+Every recommendation should become personalized over time.
+Symmetry & Compensation
+Create a dedicated section for muscular symmetry.
+Useful for:
+Bodybuilders
+Rehab
+Athletes
+Examples:
+Bench Press
+Left Pec
+100%
+Right Pec
+78%
+Recommendation:
+"Right side is contributing less. Consider unilateral work."
+Likewise:
+Left quad consistently underactive
+Right glute compensating
+Shoulder imbalance developing
+Weekly Insights
+Instead of charts full of biosignals, provide coaching insights such as:
+Chest receives less stimulus than expected for your volume.
+Your shoulders fatigue before your chest.
+Quad recovery averages 72 hours.
+Triceps limit most pressing movements.
+Sets beyond your fourth set produce minimal additional stimulus.
+You consistently stop with 4–5 reps left on squats.
+These should become increasingly personalized.
+Design Language
+Avoid scientific terminology wherever possible.
+Don't display:
+RMS
+Median Frequency
+EMG Voltage
+Raw Channels
+Instead display:
+Muscle Stimulus
+Fatigue
+Recovery
+Readiness
+Symmetry
+Balance
+Technique
+Confidence
+Estimated RIR
+The product should feel premium, minimal, and coach-like.
+Overall Goal
+Please don't treat the ideas above as strict feature requirements.
+Instead, use them as product direction.
+Feel free to redesign screens, reorganize navigation, rethink user flows, rename concepts, or introduce entirely new interactions if you believe they produce a better product. These are just ideas. WHATEVER YOU THINK MAKES SENSE FOR THE MOST ATTRACTIVE AND IDEAL PRODUCT FOR CUSTOMERS (WHICH WE ARE TARGETING REGULAR LIFTERS, NOT HIGH-PERFORMING PROFESSIONALS NECESSARILY)
+The goal isn't simply to add these features.
+The goal is to create the best possible consumer experience for an AI-powered muscular performance platform—something that feels as polished and intuitive as Whoop or Apple Fitness, but focused entirely on strength training and muscular performance.
