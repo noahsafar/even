@@ -1,0 +1,156 @@
+================================================================================
+EVEN — NORTH STAR FEATURES
+The roadmap of "what makes it amazing" — beyond the v1 wedge. Each feature lists:
+  WHY UNIQUE  — why only EVEN (muscle + motion + geometry, both sides) can do it
+  NEEDS       — which sensor signals / inputs it depends on
+  WHEN        — V1 (core), V2 (next), LATER
+Companion to: EVEN_BUILD_SPEC.txt + EVEN_TECHNIQUE_ENGINE.txt
+================================================================================
+
+THE DISCIPLINE (read first)
+---------------------------
+Ship the CORE LOOP first and make it brilliant: auto-detected exercise + rep
+count + the unified technique analysis with the ROOT-CAUSE symmetry/activation
+coaching ("your hips shift right because your left side quits"). Get people
+wearing it every session. THEN layer the features below. Do NOT build the whole
+list at once — that's how the wedge dies. Suggested first additions after the
+core are F1 (auto-regulation) and F2 (closed-loop weak-point fix); they are the
+most defensible and the most "smarter than my trainer."
+
+Signal legend: [EMG]=muscle activation/effort  [SYM]=left/right comparison
+[IMU]=motion/tempo/ROM  [POSE]=phone-camera geometry  [HIST]=longitudinal history
+[AI]=LLM/coaching layer
+
+
+================================================================================
+TIER A — THE "ONLY EVEN CAN DO THIS" FEATURES (highest priority)
+================================================================================
+
+F1. AUTO-REGULATION  (the headline)
+    WHAT: Real reps-in-reserve from actual fatigue (activation fade + tempo
+          slowdown), not guesswork. Live "2 left, push" / "last good rep, rack it,"
+          and auto-adjust tomorrow's load & volume to how the muscle responded.
+    WHY UNIQUE: True fatigue/RIR can't be seen by a camera or wristband. This is
+          the high-skill thing great coaches do by feel.
+    NEEDS: [EMG][IMU][HIST]
+    WHEN: V2 (first thing after core). Velocity/tempo-based today; EMG-fatigue as
+          the differentiator.
+
+F2. CLOSED-LOOP WEAK-POINT FIX  (the flywheel)
+    WHAT: Detect the imbalance -> prescribe corrective accessory work -> VERIFY it
+          closes over weeks. "Left glute 14% behind -> do X,Y -> 3 wks later: 4%."
+    WHY UNIQUE: EVEN both measures the deficit AND proves the fix worked. A trainer
+          guesses; EVEN shows the curve. This is the core retention proof.
+    NEEDS: [EMG][SYM][HIST] (+ a small corrective-exercise library)
+    WHEN: V2.
+
+F3. MIND-MUSCLE BIOFEEDBACK
+    WHAT: Live "are you working the TARGET muscle?" e.g. row = lats vs biceps/traps
+          stealing it. Train recruitment in real time.
+    WHY UNIQUE: Pure EMG. No camera can see which muscle fires. Bodybuilders pay
+          for exactly this.
+    NEEDS: [EMG] (+ per-exercise target-muscle map; ideally pods on target + helper)
+    WHEN: V2.
+
+F4. PER-MUSCLE RECOVERY + READINESS
+    WHAT: Which muscle groups are still fatigued from last session -> smarter
+          scheduling ("pecs not recovered, skip bench today").
+    WHY UNIQUE: Whole-body recovery exists (WHOOP); MUSCLE-LEVEL readiness is new.
+    NEEDS: [EMG][IMU][HIST] (baseline activation/force trends across days)
+    WHEN: V2/LATER.
+
+F5. INJURY EARLY-WARNING / PREHAB
+    WHAT: Flag chronic compensation, creeping asymmetry, sudden activation drops,
+          fatigue-driven form breakdown -> warn BEFORE injury.
+    WHY UNIQUE: Quantifies what a trainer can only suspect. Opens the large,
+          willing-to-pay rehab/prehab market.
+    NEEDS: [EMG][SYM][IMU][POSE][HIST]
+    WHEN: LATER (needs data + careful, non-medical framing).
+
+
+================================================================================
+TIER B — THE "FEELS LIKE A TRAINER WHO KNOWS YOU" LAYER
+================================================================================
+
+F6. ADAPTIVE AI COACH WITH MEMORY
+    WHAT: Voice/text coach that references YOUR real history, spots month-long
+          patterns, adjusts tone, celebrates PRs. Not generic tips.
+    WHY UNIQUE: LLM coaching is only as good as its data — EVEN has muscle-level
+          data nobody else has.
+    NEEDS: [AI][HIST] over all signals.
+    WHEN: V2 (light version can start in V1: history-aware between-set lines).
+
+F7. 60-SECOND MOVEMENT SCREEN (onboarding hook)
+    WHAT: A quick standardized assessment that baselines your asymmetries and
+          mobility -> instant "wow, a number" + something to improve. Re-test
+          monthly to show progress.
+    WHY UNIQUE: Objective baseline of effort symmetry, not just a pose snapshot.
+    NEEDS: [EMG][SYM][IMU][POSE]
+    WHEN: V1.5 (great first-run wow; relatively cheap).
+
+F8. PROGRESS vs YOUR BEST / vs COHORT
+    WHAT: Race your past self; see "your squat symmetry is top 20% for your level."
+    WHY UNIQUE: Symmetry/technique percentiles are a category nobody else has data
+          for.
+    NEEDS: [HIST] (+ anonymized aggregate later)
+    WHEN: V2.
+
+
+================================================================================
+TIER C — GROWTH, ECOSYSTEM, TRUST
+================================================================================
+
+F9. REMOTE COACH / PT MODE  (business expansion)
+    WHAT: A real coach or physical therapist views a client's muscle data and
+          programs/monitors remotely.
+    WHY UNIQUE: Turns EVEN into the data layer for online coaching + tele-rehab.
+          Higher revenue, instant credibility, referral engine.
+    NEEDS: accounts + sharing + [HIST]; multi-user.
+    WHEN: LATER (B2B2C tier).
+
+F10. SHAREABLE PR MOMENTS  (growth loop)
+    WHAT: Auto-generate a clean clip of a PR with the form overlay + symmetry score,
+          built to post.
+    WHY UNIQUE: The visual (skeleton + root-cause overlay) is inherently novel and
+          screenshot-worthy.
+    NEEDS: [POSE][IMU] render + share.
+    WHEN: V2.
+
+F11. INTEGRATIONS & HANDS-FREE
+    WHAT: Apple Health / Strava export, calendar-aware scheduling, earbud-first
+          hands-free flow, optional music/tempo metronome via haptic.
+    WHEN: V1 (export) -> V2 (the rest).
+
+F12. PRIVACY / ON-DEVICE PROCESSING  (trust differentiator)
+    WHAT: Process biometric data on-device; user owns/controls it; clear consent.
+    WHY UNIQUE: As people get wary about health data, "your muscle data never
+          leaves your phone" is a real selling point.
+    WHEN: V1 principle (architect for it now), enforce as you add cloud features.
+
+
+================================================================================
+HARDWARE-ENABLED TOUCHES (small, high impact)
+================================================================================
+- DIRECTIONAL HAPTICS: buzz the LAGGING side so the correction is FELT, not just
+  heard. (pod haptic) — V2.
+- TEMPO METRONOME via haptic for tempo/eccentric work. — V2.
+- FAILED-REP / DANGER DETECTION: spot a grinding failure or breakdown and warn
+  (and could ping a training partner). — LATER, safety-framed.
+
+
+================================================================================
+ROADMAP AT A GLANCE
+================================================================================
+V1 (core, already specced):  technique engine + root-cause symmetry/activation
+   coaching + auto-log + today's-workout + history/trends. Build for privacy (F12),
+   ship export (F11), movement screen if cheap (F7).
+V2 (the "amazing" leap):     F1 auto-regulation, F2 closed-loop weak-point fix,
+   F3 mind-muscle, F6 AI coach memory, F8 progress/cohort, F10 shareable PRs,
+   directional haptics.
+LATER (expansion):           F4/F5 recovery & injury warning, F9 remote coach/PT,
+   skill-sports mode (golf etc., from the technique-engine spec).
+
+PRINCIPLE: every feature must either (a) use muscle data a camera/wristband can't,
+or (b) deepen retention via proof of progress. If it does neither, it's a
+distraction from the wedge.
+================================================================================

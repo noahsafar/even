@@ -1,0 +1,218 @@
+================================================================================
+EVEN — UNIFIED TECHNIQUE ENGINE  (CANONICAL DIRECTION)
+This SUPERSEDES the two-pillar framing in EVEN_FORM_ADDENDUM.txt and reframes the
+core of EVEN_BUILD_SPEC.txt. Hand to Claude Code and say:
+"This is the new core direction. There are NOT separate symmetry/form features —
+there is ONE unified technique analysis. Refactor toward this and build M10–M14
+in order, demoing after each. Keep core/ pure TS."
+================================================================================
+
+THE BIG IDEA (read first)
+-------------------------
+EVEN does ONE thing: it analyzes the QUALITY OF THE MOVEMENT, holistically, and
+coaches you like a personal trainer — then goes further.
+
+There is NO separate "symmetry score" and "form score." Muscle activation and
+left/right symmetry are simply DIMENSIONS of technique, fused with motion and
+body geometry into a SINGLE read of each rep: "was this a good rep, and if not,
+what's the ONE thing to fix?"
+
+WHY IT BEATS A TRAINER: a trainer can only SEE the movement. EVEN also FEELS the
+muscle (EMG). So when it spots a visible fault, it can name the invisible CAUSE —
+"your hips shift right because your left glute isn't firing" — not just the
+symptom. That cross-signal, root-cause coaching is the entire product.
+
+
+================================================================================
+0. ONE ENGINE, THREE INPUT STREAMS (sensor fusion)
+================================================================================
+The Technique Engine fuses three streams into one analysis. It degrades
+gracefully by what's available, and labels confidence so it's never confidently
+wrong (a trainer who's confidently wrong loses trust instantly):
+
+  - MUSCLE (EMG, from pods): activation level per side, which muscle dominates,
+    firing timing, left/right effort balance.
+  - MOTION (IMU, from pods): range of motion / depth, tempo (eccentric vs
+    concentric), control/smoothness, drift, and left/right MOTION timing.
+  - GEOMETRY (pose, from phone camera when propped up): joint angles, true depth,
+    knee cave, hip shift, spine angle, bar/limb path, elbow position.
+
+Tiers: PODS-ONLY (muscle+motion, hands-free, always-on) vs PODS+CAMERA (adds
+geometry = trainer-grade). The engine takes whatever streams exist and produces
+the best unified analysis it can, tagging each finding with a confidence + which
+streams supported it. Geometry-only cues (e.g. knee cave) never fire without the
+camera; instead the app shows reduced confidence.
+
+PROTOTYPE NOTE: no hardware + keep Expo Go simple, so the SIMULATOR generates ALL
+THREE streams (pod IMU, EMG, and a synthetic pose/keypoint stream), making every
+metric, fault, and root-cause link fully demoable on the phone today. Real pose
+sits behind a PoseSource interface (SimulatedPoseSource now, CameraPoseSource
+stub for later — same pattern as the BleSensorSource stub).
+
+
+================================================================================
+1. UNIFIED DATA MODEL  (core/types.ts — replace the old split summary)
+================================================================================
+Replace separate symmetry/quality/form objects with ONE analysis per rep/set.
+
+  type Dimension =
+    | 'depth' | 'rom' | 'tempo' | 'control' | 'path'         // motion/geometry
+    | 'effort' | 'balance' | 'firing'                        // muscle
+    | 'alignment';                                           // geometry (camera)
+
+  interface DimScore { dimension: Dimension; score: number /*0..100*/; conf: number; }
+
+  interface Fault {
+    id: string;                 // 'hip_shift_R', 'knee_valgus', 'rom_collapse',
+                                // 'left_underactive', 'right_dominant', etc.
+    severity: 'safety' | 'major' | 'minor';
+    repIndices: number[];
+    confidence: number;         // 0..1, from supporting streams + tier
+    supportedBy: ('muscle'|'motion'|'geometry')[];
+    rootCauseOf?: string;       // id of the fault this one explains (the LINK)
+    cueText: string;            // the specific correction
+  }
+
+  interface RepAnalysis {
+    index: number; startT: number; endT: number; durationMs: number;
+    dims: DimScore[];           // every dimension scored for this rep
+    faults: Fault[];
+    techniqueScore: number;     // 0..100, the unified per-rep score
+  }
+
+  interface SetAnalysis {
+    id: string; exerciseId: string; startedAt: number;
+    reps: RepAnalysis[];
+    techniqueScore: number;     // 0..100, unified for the set
+    dims: DimScore[];           // set-level dimension breakdown (the "why")
+    faults: Fault[];            // de-duped, ranked, with root-cause links resolved
+    topCorrection: Fault;       // the ONE thing to fix next set (spoken)
+    vsYourBest: number;         // delta vs the user's best rep on this lift
+  }
+
+
+================================================================================
+2. THE ENGINE PIPELINE  (core/technique/)
+================================================================================
+  align(emg, imu, pose) per rep window  ->  one fused RepInput
+        |
+  score each DIMENSION (core/technique/dimensions/*):
+     depth/rom/tempo/control/path  (motion + geometry)
+     effort/balance/firing         (EMG: activation, L/R symmetry, timing)
+     alignment                     (geometry: knee/hip/spine/bar path)
+        |
+  detect FAULTS from dimension scores (core/technique/faults.ts)
+        |
+  *** LINK FAULTS — the differentiator *** (core/technique/diagnose.ts)
+     find cross-stream cause→symptom relationships and set rootCauseOf, e.g.:
+       hip_shift_R (geometry/motion)  + left side under-activation (EMG)
+            => root cause: 'left_underactive' explains 'hip_shift_R'
+       bar_tilt / right leads (motion) + right pec over-activation (EMG)
+            => root cause: 'right_dominant'
+       rom_collapse (motion) + activation/tempo decline (EMG)
+            => root cause: 'fatigue'
+       knee_valgus (geometry) + low glute activation (EMG)
+            => root cause: 'glute_underactive'
+        |
+  techniqueScore = weighted blend of all dimension scores (named constants),
+     with safety faults capping the score.
+        |
+  topCorrection = arbitrate ALL faults -> ONE: SAFETY first, then prefer a
+     ROOT-CAUSE fault over the symptom it explains, then severity, then confidence.
+
+Pure functions, deterministic, fully vitest-covered. core/ stays UI-free.
+
+
+================================================================================
+3. COACHING — ONE VOICE, ROOT-CAUSE FIRST  (core/coach/, merged)
+================================================================================
+The engine emits exactly ONE active cue. It prefers the ROOT CAUSE over the
+symptom, because that's what makes EVEN smarter than a mirror or a camera:
+  - "Your hips shift right because your left side quits at the bottom — drive
+     hard through your left foot." (root cause: left_underactive, beats the bare
+     "your hips are shifting" symptom cue)
+  - "Right arm's taking over on the press — let the left side do its share."
+  - "Back's starting to round — chest up, and rack it if it keeps going." (safety)
+  - "Depth's dropping and your muscles are fading — that's your last good rep."
+  - (clean) "Textbook rep — depth, tempo, and both sides pulling even."
+Real-time vs between-set: short, safety-first instant cues DURING the set
+(rate-limited to one short cue per rep, debounced, + haptic); the full root-cause
+debrief BETWEEN sets. Setting: coach-during-sets vs only-between-sets.
+
+
+================================================================================
+4. SIMULATOR — generate all 3 streams + linked faults  (core/sim/)
+================================================================================
+Sim emits pod EMG + pod IMU + synthetic PoseFrames, kept mutually consistent so
+that injected faults produce coherent cross-stream signatures (this is what makes
+the root-cause linking demoable). Extend SimController:
+  setDepth, setRomDecay, setTempo/eccentricSpeed, setDrift, setTremor,
+  setMotionLag(side,ms), setActivation(side,level), setMuscleTiming(side,ms),
+  setKneeValgus(deg), setHipShift(side,deg), setSpineFlexion(deg), setElbowFlare,
+  setBarPath(dev), injectLinkedFault(causeId).
+SCENARIOS (each crafted to exercise the engine + linking):
+  1 Balanced/clean        2 Right arm dominates bench (right_dominant -> bar tilt)
+  3 Left glute underactive squat (left_underactive -> hip_shift_R)  *flagship link*
+  4 Fatigue (fatigue -> rom_collapse + tempo_runaway)
+  5 Knees caving + low glutes (glute_underactive -> knee_valgus, camera)
+  6 Rounding back (spine_flexion, SAFETY, camera)
+  7 Half depth (depth_high, camera)
+  8 Wobbly/loss of control (control breakdown: drift + tremor)
+  9 Bad electrode (low contact -> "reseat sensor", confidence drops)
+
+
+================================================================================
+5. UI — ONE ANALYSIS, NOT TWO PANELS  (app/)
+================================================================================
+Stop showing a symmetry block AND a form block. Show ONE technique read:
+  - LIVE screen: big TECHNIQUE SCORE + rep counter + the current instant cue
+    (glanceable), one unified live indicator. Camera on -> minimal skeleton
+    overlay; tier/confidence badge ("Pods" vs "Pods + Camera").
+  - BETWEEN-SET CARD: ONE technique score (ring), a DIMENSION breakdown bar
+    (depth / tempo / control / effort / balance / alignment — so the user sees
+    WHY), and THE topCorrection spoken + shown — phrased as root cause when linked.
+  - REP-BY-REP REVIEW (the trainer debrief): each rep's technique score, the
+    dimensions that dragged it down, faults with the rep they occurred on and the
+    fix, and the cause→symptom LINKS drawn explicitly ("hip shift ⟵ left glute").
+    Compare vs your best rep and vs ideal.
+  - HISTORY: technique-score trend + your recurring root-cause faults over time
+    ("you’re shifting less than last month; left side is catching up").
+  - DEV PANEL: all sliders + scenarios 1–9 + camera toggle.
+LEFT blue / RIGHT lime everywhere (waveforms, motion plots, skeleton).
+
+
+================================================================================
+6. MILESTONES (continue numbering from main spec; refactor as needed)
+================================================================================
+M10  Unified data model + core/technique dimension scorers for MUSCLE (effort,
+     balance, firing) and MOTION (depth, rom, tempo, control, path). One
+     techniqueScore. Vitest. (Fold existing symmetry/quality logic into dims.)
+M11  faults.ts + diagnose.ts (cross-stream root-cause LINKING) + topCorrection
+     arbiter (safety > root cause > severity). Scenarios 1–4 incl. the flagship
+     link (left_underactive -> hip_shift_R). Vitest proves the link resolves.
+M12  Real-time coaching (instant safety-first cues, rate-limited + haptic) +
+     between-set card showing ONE score, dimension breakdown, root-cause cue.
+M13  PoseSource + SimulatedPoseSource + geometry dimension/faults (knee_valgus,
+     hip_shift, spine_flexion, depth, bar_path) + scenarios 5–7. CameraPoseSource
+     stub. Graceful Tier A when camera off.
+M14  Rep-by-rep REVIEW screen (with drawn cause→symptom links + vs-best) + history
+     technique trends + recurring-fault tracker + polish.
+
+
+================================================================================
+7. ACCEPTANCE (replaces the split-feature criteria)
+================================================================================
+- The app presents ONE unified technique analysis; symmetry and activation appear
+  as dimensions of it, never as a separate competing score.
+- For the flagship scenario (left glute underactive), the spoken correction names
+  the CAUSE (left side not firing), not just the symptom (hip shift) — proving the
+  cross-stream link works.
+- Exactly ONE spoken cue at a time; safety faults always win; geometry cues never
+  fire without the camera (confidence shown instead).
+- All 9 scenarios reproduce on the phone via the Dev Panel with correct faults,
+  links, and corrections.
+- core/technique + core/pose have zero React/RN/Expo imports; fully vitest-covered.
+
+================================================================================
+END
+================================================================================

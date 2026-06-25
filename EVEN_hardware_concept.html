@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EVEN — Hardware Concept</title>
+<style>
+  :root{
+    --bg:#0a0c10; --panel:#12161d; --panel2:#171c25; --line:#222936;
+    --text:#e8edf4; --muted:#8b97a8; --accent:#c6ff3a; --accent2:#36e0d0;
+    --left:#36a2ff; --right:#c6ff3a; --warn:#ff8a5c; --radius:18px; --maxw:1080px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:radial-gradient(1200px 700px at 80% -10%, #16202b 0%, var(--bg) 55%);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.6;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+  section{padding:58px 0;border-top:1px solid var(--line)}
+  section:first-of-type{border-top:none}
+  h1,h2,h3{line-height:1.15;letter-spacing:-0.02em;font-weight:700}
+  h2{font-size:clamp(24px,3.4vw,34px);margin-bottom:10px}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--accent2)}
+  .kicker{font-size:15px;color:var(--muted);max-width:64ch;margin-bottom:26px}
+  .muted{color:var(--muted)} .accent{color:var(--accent)}
+  svg{display:block;width:100%;height:auto}
+  figure{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  figcaption{color:var(--muted);font-size:13px;text-align:center;margin-top:10px}
+  .grid{display:grid;gap:18px}
+  .g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  .card h3{font-size:17px;margin-bottom:6px}
+  .card p{color:var(--muted);font-size:14px}
+  .card .num{font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.12em}
+
+  /* hero */
+  .hero{padding:74px 0 56px;display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center}
+  .badge{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);
+    border-radius:100px;padding:6px 14px;font-size:13px;color:var(--muted);font-weight:600}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+  .logo{font-size:clamp(48px,7vw,76px);font-weight:800;letter-spacing:-0.04em;line-height:1;margin:16px 0 4px}
+  .logo span{color:var(--accent)}
+  .tagline{font-size:clamp(18px,2.4vw,23px);font-weight:600;margin-bottom:12px}
+  .hero p{color:var(--muted);max-width:44ch;font-size:16px}
+
+  /* specs table */
+  table{width:100%;border-collapse:collapse;margin-top:6px;font-size:15px}
+  td{padding:13px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  td:first-child{color:var(--muted);width:38%;font-weight:600}
+  td:last-child{color:var(--text)}
+
+  ul.clean{list-style:none;display:grid;gap:9px}
+  ul.clean li{position:relative;padding-left:24px;color:var(--muted);font-size:14px}
+  ul.clean li::before{content:"";position:absolute;left:0;top:8px;width:8px;height:8px;border-radius:2px;
+    background:var(--accent);transform:rotate(45deg)}
+  ul.clean li b{color:var(--text)}
+
+  .swatch{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
+  .chip{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--panel);
+    border-radius:12px;padding:10px 14px;font-size:14px}
+  .puck{width:26px;height:26px;border-radius:8px;border:1px solid #2a3340}
+
+  footer{padding:36px 0 64px;color:var(--muted);font-size:13px}
+
+  @media(max-width:820px){ .hero,.g2,.g3{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HERO -->
+  <header class="hero">
+    <div>
+      <span class="badge"><span class="dot"></span>Industrial design concept</span>
+      <div class="logo">EVEN<span>.</span></div>
+      <div class="tagline">Two pucks. A pocket case. A few ways to wear them.</div>
+      <p>A modular muscle-sensing system that feels like jewelry and coaches you through your skin. The puck is the brain; carriers hold it to the muscle. Identical pods, no left/right to think about.</p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 420 300" role="img" aria-label="EVEN pod, top and side view">
+        <defs>
+          <radialGradient id="domeR" cx="38%" cy="34%" r="75%">
+            <stop offset="0" stop-color="#2a323d"/><stop offset="0.6" stop-color="#1a2028"/><stop offset="1" stop-color="#0f141a"/>
+          </radialGradient>
+          <radialGradient id="domeL" cx="38%" cy="34%" r="75%">
+            <stop offset="0" stop-color="#283039"/><stop offset="0.6" stop-color="#181d25"/><stop offset="1" stop-color="#0e1218"/>
+          </radialGradient>
+          <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1c2530"/><stop offset="1" stop-color="#0b0f14"/>
+          </linearGradient>
+        </defs>
+        <!-- top view puck -->
+        <g transform="translate(120,150)">
+          <rect x="-78" y="-78" width="156" height="156" rx="52" fill="url(#domeR)" stroke="#2c3540"/>
+          <rect x="-78" y="-78" width="156" height="156" rx="52" fill="none" stroke="#c6ff3a" stroke-width="2" opacity=".55"
+                stroke-dasharray="3 297" stroke-dashoffset="-40"/>
+          <!-- LED ring hint -->
+          <circle r="58" fill="none" stroke="#36e0d0" stroke-width="2" opacity=".22"/>
+          <circle r="58" fill="none" stroke="#c6ff3a" stroke-width="3" opacity=".9"
+                  stroke-dasharray="40 324" transform="rotate(125)" stroke-linecap="round"/>
+          <!-- etched logo dot -->
+          <circle r="9" fill="#0c1117" stroke="#3a4654"/>
+          <circle r="3.2" fill="#c6ff3a"/>
+        </g>
+        <text x="120" y="278" font-size="12" text-anchor="middle" fill="#8b97a8">top — ~32 mm squircle, one hidden LED ring</text>
+
+        <!-- side view -->
+        <g transform="translate(320,140)">
+          <rect x="-66" y="-16" width="132" height="30" rx="15" fill="url(#edge)" stroke="#2c3540"/>
+          <!-- domed top sliver -->
+          <path d="M-58 -10 Q0 -26 58 -10" fill="none" stroke="#3a4654" stroke-width="2"/>
+          <!-- electrode pads underside -->
+          <rect x="-40" y="12" width="26" height="7" rx="3.5" fill="#9fb0c0"/>
+          <rect x="14" y="12" width="26" height="7" rx="3.5" fill="#9fb0c0"/>
+          <!-- magnetic contacts -->
+          <circle cx="0" cy="15" r="3" fill="#c6ff3a"/>
+        </g>
+        <text x="320" y="190" font-size="12" text-anchor="middle" fill="#8b97a8">side — ~7 mm thin · electrodes + magnets underneath</text>
+      </svg>
+      <figcaption>The EVEN pod — soft-touch, buttonless, ~8 g.</figcaption>
+    </figure>
+  </header>
+
+  <!-- ANATOMY -->
+  <section>
+    <span class="eyebrow">Anatomy of the pod</span>
+    <h2>What's inside an 8-gram puck</h2>
+    <figure>
+      <svg viewBox="0 0 760 250" role="img" aria-label="Cutaway of the pod showing internal components">
+        <defs>
+          <linearGradient id="stack" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#222b35"/><stop offset="1" stop-color="#0d1218"/>
+          </linearGradient>
+        </defs>
+        <!-- cutaway body -->
+        <g transform="translate(250,120)">
+          <rect x="-150" y="-46" width="300" height="92" rx="40" fill="url(#stack)" stroke="#2c3540"/>
+          <!-- layers -->
+          <path d="M-138 -28 Q0 -52 138 -28" fill="none" stroke="#3a4654" stroke-width="3"/>            <!-- shell -->
+          <rect x="-120" y="-14" width="240" height="14" rx="4" fill="#1d3a44" stroke="#2c5560"/>        <!-- board -->
+          <circle cx="-70" cy="-7" r="5" fill="#36e0d0"/><circle cx="70" cy="-7" r="5" fill="#c6ff3a"/>  <!-- IMU/EMG chips -->
+          <rect x="-26" y="-12" width="52" height="22" rx="6" fill="#2a323d" stroke="#3a4654"/>          <!-- haptic -->
+          <rect x="-110" y="6" width="220" height="20" rx="8" fill="#141a21" stroke="#222936"/>          <!-- battery -->
+          <rect x="-50" y="32" width="34" height="8" rx="4" fill="#9fb0c0"/>                            <!-- electrodes -->
+          <rect x="16" y="32" width="34" height="8" rx="4" fill="#9fb0c0"/>
+        </g>
+        <!-- callouts -->
+        <g font-size="13" fill="#cdd6e2">
+          <line x1="250" y1="70" x2="250" y2="40" stroke="#3a4654"/><text x="250" y="30" text-anchor="middle">soft-touch shell + hidden LED ring</text>
+          <line x1="180" y1="113" x2="120" y2="150" stroke="#3a4654"/><text x="116" y="166" text-anchor="end" fill="#36e0d0">9-axis IMU</text>
+          <line x1="320" y1="113" x2="640" y2="86" stroke="#3a4654"/><text x="648" y="86" fill="#c6ff3a">EMG front-end</text>
+          <line x1="250" y1="113" x2="250" y2="150" stroke="#3a4654"/><text x="250" y="166" text-anchor="middle">haptic motor (buzz on the muscle)</text>
+          <line x1="250" y1="140" x2="610" y2="150" stroke="#3a4654"/><text x="618" y="150">slim battery · ~6–8 h active</text>
+          <line x1="240" y1="156" x2="120" y2="214" stroke="#3a4654"/><text x="116" y="218" text-anchor="end">dry electrodes + magnetic snap</text>
+        </g>
+      </svg>
+      <figcaption>No buttons, no screen. Status via the LED ring; feedback you feel through the haptic, right on the working muscle.</figcaption>
+    </figure>
+  </section>
+
+  <!-- CARRIERS -->
+  <section>
+    <span class="eyebrow">The carrier system</span>
+    <h2>The puck is the brain. Carriers are the body.</h2>
+    <p class="kicker">Skin contact is everything for EMG, so the same puck snaps into a small family of carriers depending on whether you want speed, accuracy, or repeatability.</p>
+    <div class="grid g3">
+      <figure>
+        <svg viewBox="0 0 220 170" aria-label="Snap band carrier">
+          <!-- band loop -->
+          <ellipse cx="110" cy="120" rx="78" ry="26" fill="none" stroke="#2c3540" stroke-width="16"/>
+          <ellipse cx="110" cy="120" rx="78" ry="26" fill="none" stroke="#1a2028" stroke-width="10"/>
+          <!-- puck on top -->
+          <rect x="84" y="66" width="52" height="52" rx="17" fill="#1c242e" stroke="#36e0d0"/>
+          <circle cx="110" cy="92" r="4" fill="#c6ff3a"/>
+        </svg>
+        <figcaption><b style="color:var(--text)">Snap-band</b> — dry electrodes, on in seconds. Arms & legs, no consumables.</figcaption>
+      </figure>
+      <figure>
+        <svg viewBox="0 0 220 170" aria-label="Adhesive hydrogel ring carrier">
+          <!-- hydrogel ring -->
+          <circle cx="110" cy="118" r="40" fill="#10303a" stroke="#2c5560"/>
+          <circle cx="110" cy="118" r="27" fill="#0c1117" stroke="#2c5560" stroke-dasharray="3 4"/>
+          <!-- puck above with snap arrows -->
+          <rect x="84" y="34" width="52" height="44" rx="16" fill="#1c242e" stroke="#c6ff3a"/>
+          <circle cx="110" cy="56" r="4" fill="#c6ff3a"/>
+          <path d="M110 82 v18" stroke="#8b97a8" stroke-width="2" marker-end="url(#arr)"/>
+          <defs><marker id="arr" markerWidth="8" markerHeight="8" refX="4" refY="6" orient="auto"><path d="M0 0 L4 6 L8 0" fill="#8b97a8"/></marker></defs>
+        </svg>
+        <figcaption><b style="color:var(--text)">Hydrogel ring</b> — peel-and-stick on the exact muscle. Best signal. The one consumable.</figcaption>
+      </figure>
+      <figure>
+        <svg viewBox="0 0 220 170" aria-label="Compression sleeve carrier">
+          <!-- sleeve -->
+          <path d="M70 18 h80 l-8 132 h-64 z" fill="#161c24" stroke="#2c3540"/>
+          <path d="M70 18 h80 l-2 30 h-76 z" fill="#1c242e"/>
+          <!-- electrode pocket with puck -->
+          <rect x="86" y="74" width="48" height="48" rx="15" fill="#11161d" stroke="#36e0d0" stroke-dasharray="4 4"/>
+          <rect x="92" y="80" width="36" height="36" rx="11" fill="#1c242e" stroke="#36e0d0"/>
+          <circle cx="110" cy="98" r="3.5" fill="#c6ff3a"/>
+        </svg>
+        <figcaption><b style="color:var(--text)">Compression sleeve / top</b> — electrode pockets for identical placement every session. Pro tier.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- CASE + MODULAR -->
+  <section>
+    <span class="eyebrow">Case & system</span>
+    <h2>A home base — and a system you grow into</h2>
+    <div class="grid g2">
+      <figure>
+        <svg viewBox="0 0 300 210" aria-label="Charging case open with two pods">
+          <defs><linearGradient id="case" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1b232c"/><stop offset="1" stop-color="#0e131a"/></linearGradient></defs>
+          <!-- lid -->
+          <rect x="44" y="20" width="212" height="70" rx="18" fill="url(#case)" stroke="#2c3540"/>
+          <!-- spare rings stowed in lid -->
+          <circle cx="92" cy="55" r="14" fill="none" stroke="#2c5560" stroke-dasharray="3 4"/>
+          <circle cx="128" cy="55" r="14" fill="none" stroke="#2c5560" stroke-dasharray="3 4"/>
+          <text x="200" y="59" font-size="11" fill="#8b97a8">spare rings</text>
+          <!-- base -->
+          <rect x="44" y="96" width="212" height="92" rx="20" fill="url(#case)" stroke="#2c3540"/>
+          <!-- wells + pucks -->
+          <circle cx="108" cy="142" r="30" fill="#0c1117" stroke="#2c3540"/>
+          <rect x="86" y="120" width="44" height="44" rx="14" fill="#1c242e" stroke="#36a2ff"/><text x="108" y="147" font-size="12" text-anchor="middle" fill="#36a2ff">L</text>
+          <circle cx="192" cy="142" r="30" fill="#0c1117" stroke="#2c3540"/>
+          <rect x="170" y="120" width="44" height="44" rx="14" fill="#1c242e" stroke="#c6ff3a"/><text x="192" y="147" font-size="12" text-anchor="middle" fill="#c6ff3a">R</text>
+          <!-- usb-c + led -->
+          <rect x="142" y="184" width="16" height="5" rx="2.5" fill="#3a4654"/>
+          <circle cx="150" cy="108" r="3" fill="#c6ff3a"/>
+        </svg>
+        <figcaption>AirPods-style clamshell: two magnetic wells, ~5 charges, USB-C, spare rings in the lid. It's also where they live so they don't get lost.</figcaption>
+      </figure>
+      <figure>
+        <svg viewBox="0 0 300 210" aria-label="Modular placement on the body, scaling from 2 to 4 pods">
+          <defs><linearGradient id="body2" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1a2230"/><stop offset="1" stop-color="#10151c"/></linearGradient></defs>
+          <path d="M150 18 c-20 0 -26 11 -26 23 l-2 12 c-23 6 -34 18 -38 38 -2 11 5 15 11 12 6-3 12-14 17-23 l1 54 c0 23 -5 46 -6 74 0 6 14 8 17 0 l9 -50 9 50 c3 8 17 6 17 0 -1 -28 -6 -51 -6 -74 l1 -54 c5 9 11 20 17 23 6 3 13 -1 11 -12 -4 -20 -15 -32 -38 -38 l-2 -12 c0 -12 -6 -23 -26 -23 z"
+                fill="url(#body2)" stroke="#2a3340" stroke-width="1.3"/>
+          <circle cx="150" cy="16" r="15" fill="url(#body2)" stroke="#2a3340" stroke-width="1.3"/>
+          <!-- pair (chest) -->
+          <circle cx="128" cy="86" r="11" fill="#0c1117" stroke="#36a2ff" stroke-width="2.4"/><text x="128" y="90" font-size="10" text-anchor="middle" fill="#36a2ff">L</text>
+          <circle cx="172" cy="86" r="11" fill="#0c1117" stroke="#c6ff3a" stroke-width="2.4"/><text x="172" y="90" font-size="10" text-anchor="middle" fill="#c6ff3a">R</text>
+          <!-- add-on (quads) dashed -->
+          <circle cx="132" cy="168" r="10" fill="#0c1117" stroke="#36a2ff" stroke-width="2" stroke-dasharray="3 3"/>
+          <circle cx="168" cy="168" r="10" fill="#0c1117" stroke="#c6ff3a" stroke-width="2" stroke-dasharray="3 3"/>
+          <text x="150" y="205" font-size="11" text-anchor="middle" fill="#8b97a8">start as a pair → add pucks for more muscles</text>
+        </svg>
+        <figcaption>A "dot system": begin bilateral (the symmetry story), then add pucks to instrument quads, glutes, hams.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- SPECS -->
+  <section>
+    <span class="eyebrow">Concept specs</span>
+    <h2>Target hardware</h2>
+    <div class="grid g2">
+      <table>
+        <tr><td>Pod size</td><td>~32 mm squircle, ~7 mm thin</td></tr>
+        <tr><td>Weight</td><td>~8 g each</td></tr>
+        <tr><td>Sensors</td><td>Surface EMG + 9-axis IMU (accel / gyro / mag)</td></tr>
+        <tr><td>Feedback</td><td>On-pod haptic + LED ring; audio cues via phone/earbuds</td></tr>
+        <tr><td>Controls</td><td>None — buttonless, auto-detects side & exercise</td></tr>
+      </table>
+      <table>
+        <tr><td>Connectivity</td><td>Bluetooth LE to phone</td></tr>
+        <tr><td>Battery</td><td>~6–8 h active; case holds ~5 charges</td></tr>
+        <tr><td>Charging</td><td>Magnetic wells in case, USB-C</td></tr>
+        <tr><td>Durability</td><td>IP68 sweat/waterproof; hypoallergenic; washable carriers</td></tr>
+        <tr><td>Pairing</td><td>Identical pods — no left/right SKU</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- WHY IT WORKS + COLORWAYS -->
+  <section>
+    <span class="eyebrow">Design intent</span>
+    <h2>Why this form, and the razor-blades hook</h2>
+    <div class="grid g2">
+      <ul class="clean">
+        <li><b>Jewelry, not medical.</b> Matte, monochrome, one accent — wearable enough to forget it's on.</li>
+        <li><b>Friction is the enemy.</b> Snap-band for &lt;15 s everyday; hydrogel for accuracy; sleeve for repeatability.</li>
+        <li><b>Feel the coaching.</b> A buzz on the over-dominant side is something a wrist device physically can't do.</li>
+        <li><b>Recurring revenue, built in.</b> Hydrogel rings are a consumable (Dexcom-style) alongside the app subscription.</li>
+      </ul>
+      <div class="card">
+        <div class="num">COLORWAYS</div>
+        <h3>Two quiet finishes</h3>
+        <div class="swatch">
+          <span class="chip"><span class="puck" style="background:#13171d"></span> Graphite</span>
+          <span class="chip"><span class="puck" style="background:#e7e3d8"></span> Bone</span>
+        </div>
+        <p class="muted" style="margin-top:12px">Accent reserved for the LED + app. In every visualization, <b style="color:var(--left)">left = blue</b>, <b style="color:var(--right)">right = lime</b>, so you build intuition fast.</p>
+        <p class="muted" style="margin-top:10px">Optional: a cheap magnetic phone clamp so the camera can see your whole body for form-vision mode.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>EVEN — hardware concept · renders &amp; specs are directional placeholders for planning, not final ID.</p>
+  </footer>
+
+</div>
+</body>
+</html>

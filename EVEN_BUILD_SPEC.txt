@@ -1,0 +1,555 @@
+================================================================================
+EVEN — BUILD SPECIFICATION FOR CLAUDE CODE
+Working title: EVEN (EMG + motion wearable for lifters)
+Spec version: 2.0  (target: EXPO / REACT NATIVE — runs on a real phone)
+Target: a fully working, demoable MOBILE PROTOTYPE of the entire software product,
+        running on your actual phone via Expo Go, with all hardware SIMULATED.
+        No physical device required to run anything.
+================================================================================
+
+HOW TO USE THIS FILE
+--------------------
+Paste this entire file into Claude Code as the project brief. Then say:
+"Build this. Start with Milestone 0 and work through the milestones in order.
+After each milestone, run the app, show me what works, and wait for me to confirm
+before continuing." Claude Code should treat the MILESTONES section as the plan
+and the ACCEPTANCE CRITERIA as the definition of done for each step.
+
+PRIME DIRECTIVE: keep all non-UI logic inside a framework-agnostic core/ folder
+(pure TypeScript, no React, no React Native, no Expo imports). That core is the
+real value and must run unchanged whether the shell is Expo today or a future
+web build. The SensorSource abstraction (see ARCHITECTURE) is the seam that lets
+us swap simulated data for a real Bluetooth device later WITHOUT touching the UI.
+
+Everything must run in EXPO GO (scan a QR code, no native build) for v1. Do not
+add libraries that require a custom native/dev build. (Real Bluetooth is the one
+exception and is deliberately left as a documented stub — see STRETCH.)
+
+
+================================================================================
+1. WHAT WE ARE BUILDING (AND WHY)
+================================================================================
+EVEN is a wearable concept: two small sensor "pods" (one per side of the body)
+that each measure muscle activation (EMG) + motion (IMU). Fused together, they
+answer the one question a phone camera physically cannot: is your LEFT side
+doing equal work to your RIGHT, and are the right muscles firing — with coaching
+delivered BETWEEN SETS, spoken aloud.
+
+The hardware does not exist yet. EVERYTHING ELSE can be coded today:
+  - a realistic SIMULATOR that produces fake EMG + motion data streams
+  - the signal processing + scoring algorithms that turn streams into insight
+  - the coaching engine that turns insight into one spoken cue per set
+  - the full mobile app: live session view, between-set card, history, dashboards
+  - a developer panel to inject scenarios (big asymmetry, fatigue, noise) so we
+    can demo the product convincingly on a phone without a device.
+
+GOAL OF THIS PROTOTYPE: open EVEN on your phone, "pair" two pods, pick or
+auto-detect an exercise (start with BENCH PRESS and BACK SQUAT), do a simulated
+set, and get a live symmetry meter plus a between-set summary with a SPOKEN cue —
+and review trends across sessions. It should feel like a real phone app.
+
+WHY MOBILE/EXPO (not web): the end product lives on a phone next to earbuds, and
+the real device communicates over Bluetooth, which is unreliable/unsupported in
+mobile web browsers. Expo/React Native is the framework the shipping app will use
+anyway, so the prototype shell is not throwaway. Expo Go lets us run on a real
+phone in minutes with zero native setup.
+
+NON-GOALS for v1: real Bluetooth, accounts/auth, a backend server, payments, app
+store submission. (We leave clean seams for all of these — see STRETCH.)
+
+
+================================================================================
+2. TECH STACK (DECIDED — don't deliberate, just use these)
+================================================================================
+- Language:        TypeScript (strict mode on) everywhere.
+- Framework:       Expo (managed workflow), React Native, React 18.
+- Navigation:      Expo Router (file-based routing).
+- Styling:         NativeWind (Tailwind for React Native). Tokens in tailwind.config.
+- State:           Zustand (one store per domain: session, sensors, history, settings).
+- Vector UI:       react-native-svg (rings, balance meter, the live waveform path).
+- Live waveform:   draw with react-native-svg using a DECIMATED/downsampled buffer
+                   (~30 fps, keep the last N points) so it runs smoothly in Expo Go.
+                   (If perf is insufficient later, note @shopify/react-native-skia
+                   as an upgrade — but that needs a dev build, so NOT in v1.)
+- History charts:  react-native-gifted-charts (SVG-based, Expo Go compatible) for
+                   the symmetry-over-time trend.
+- Voice cues:      expo-speech (Speech.speak). Gate behind a setting.
+- Haptics:         expo-haptics — a light buzz on each detected rep (nice touch).
+- Persistence:     @react-native-async-storage/async-storage via a tiny wrapper
+                   (sessions history + settings + calibration). No server.
+- Testing:         Vitest for the core/ logic (it's pure TS, so vitest runs it
+                   directly with no RN/Expo involved).
+- Lint/format:     ESLint + Prettier; TypeScript strict.
+
+ALL of the above run in Expo Go without a custom native build. Confirm this holds
+when adding any dependency; if a lib needs native code, find an Expo-Go-safe
+alternative or defer it.
+
+
+================================================================================
+3. ARCHITECTURE (the important part)
+================================================================================
+Split the app into TWO layers with a hard boundary:
+
+  core/   -> Pure TypeScript. NO React, NO React Native, NO Expo, NO DOM.
+            Contains: types, the sensor abstraction, the simulator, signal
+            processing (dsp), scoring, the coaching rules, and the exercise
+            library. Fully unit-tested with Vitest. This is the part that
+            survives into the shipping app and eventually runs against real
+            hardware.
+
+  app/    -> Expo/React Native UI. Subscribes to a SensorSource, runs the
+            pipeline, renders screens.
+
+THE KEY ABSTRACTION — SensorSource:
+The UI must NEVER know whether data is simulated or real. Define:
+
+  // core/sensors/SensorSource.ts
+  export interface SensorSample {
+    t: number;            // ms timestamp, monotonic
+    side: 'L' | 'R';
+    emgEnvelope: number;  // 0..1 normalized muscle activation envelope
+    emgRaw: number;       // optional raw-ish value for the waveform display
+    accel: { x: number; y: number; z: number }; // g
+    gyro:  { x: number; y: number; z: number }; // deg/s
+  }
+
+  export interface PodStatus {
+    side: 'L' | 'R';
+    connected: boolean;
+    battery: number;       // 0..100
+    contactQuality: number;// 0..1 (electrode skin contact)
+  }
+
+  export interface SensorSource {
+    start(): Promise<void>;
+    stop(): Promise<void>;
+    onSample(cb: (s: SensorSample) => void): () => void;   // returns unsubscribe
+    onStatus(cb: (p: PodStatus[]) => void): () => void;
+  }
+
+Provide TWO implementations:
+  - SimulatedSensorSource (core/sensors/SimulatedSensorSource.ts) — fully working,
+    uses timers (setInterval) to emit samples. Pure TS, runs in RN and in tests.
+  - BleSensorSource (core/sensors/BleSensorSource.ts) — a STUB that throws
+    "not implemented" but documents the intended react-native-ble-plx GATT layout.
+    This proves the seam exists. Do not implement real BLE in v1 (it needs a
+    custom dev build, out of scope).
+
+A SimController interface (augments the simulated source) exposes knobs the Dev
+Panel can turn at runtime: setAsymmetry(pct), setFatigueRate(x), setNoise(x),
+setContactQuality(side, x), injectFormBreakdown(bool), setExercise(id),
+setReps(n), setTempo(ms), loadScenario(id).
+
+
+================================================================================
+4. DATA MODEL (core/types.ts)
+================================================================================
+  type Side = 'L' | 'R';
+
+  interface Exercise {
+    id: string;                 // 'bench_press'
+    name: string;               // 'Bench Press'
+    primaryMuscle: string;      // 'Pectoralis major'
+    bilateral: boolean;         // true = compare L vs R (all v1 exercises are true)
+    motionSignature: MotionTemplate; // used by the classifier (see ALGORITHMS)
+    cueLibraryId: string;       // which cue set to use
+  }
+
+  interface RepMetrics {
+    index: number;
+    startT: number; endT: number;
+    durationMs: number;
+    activationL: number;        // normalized peak/mean activation, 0..1
+    activationR: number;
+    rangeProxy: number;         // motion range for this rep (consistency input)
+    symmetry: number;           // 0..100 (see scoring)
+    quality: number;            // 0..100 composite
+  }
+
+  interface SetSummary {
+    id: string;
+    exerciseId: string;
+    startedAt: number;
+    reps: RepMetrics[];
+    repCount: number;
+    meanSymmetry: number;       // 0..100
+    meanActivationL: number;
+    meanActivationR: number;
+    leadingSide: Side | 'even';
+    leadDeltaPct: number;       // how much the leading side leads, %
+    qualityScore: number;       // 0..100, the "REP QUALITY" ring number
+    fatigueIndex: number;       // 0..1 (activation/tempo decline across reps)
+    cue: Cue;                   // the one chosen coaching cue
+  }
+
+  interface Session {
+    id: string;
+    startedAt: number; endedAt?: number;
+    exerciseId: string;
+    sets: SetSummary[];
+  }
+
+  interface Calibration {        // per user, per muscle/side
+    mvcL: number; mvcR: number;  // max voluntary contraction baselines for normalization
+    capturedAt: number;
+  }
+
+  interface Cue {
+    id: string;
+    priority: number;
+    text: string;                // spoken + shown, one sentence
+    severity: 'good' | 'info' | 'warn';
+  }
+
+
+================================================================================
+5. THE SIMULATOR  (core/sim/ — the heart of the demo)
+================================================================================
+SimulatedSensorSource emits SensorSamples at ~100 Hz per side (configurable
+SAMPLE_RATE_HZ; use a timer). It models a SET as a sequence of reps separated
+by rest.
+
+Per-rep activation model:
+  - Each rep is a bell-shaped activation burst (raised-cosine / gaussian window)
+    over the rep duration. Peak = baseActivation * sideFactor * fatigueFactor +
+    noise.
+  - sideFactor encodes ASYMMETRY: asymmetry = +8% means R peaks ~1.08x and L
+    ~0.92x (split around the mean). Default small (2-4%).
+  - fatigueFactor declines across reps when fatigueRate>0 (e.g. -2%/rep), and rep
+    duration lengthens slightly (tempo decay) to simulate grinding reps.
+  - noise: additive gaussian on the envelope + higher-frequency content on emgRaw
+    so the waveform looks alive. noiseLevel scales it.
+  - contactQuality<1 injects dropouts/spikes on that side (to demo placement check).
+
+Motion (IMU) model:
+  - Quasi-sinusoidal motion synced to rep tempo (one up-down cycle per rep) on the
+    dominant axis defined by the exercise's MotionTemplate. Drives rep detection +
+    classification. Add small noise.
+  - Between reps (rest): motion ~flat, EMG ~baseline.
+
+emgRaw vs emgEnvelope:
+  - emgRaw: noisy, high-frequency-ish signal for the live waveform display.
+  - emgEnvelope: smoothed 0..1 activation the algorithms use. (DSP can also derive
+    an envelope from emgRaw to be realistic — see ALGORITHMS — but the sim also
+    provides a clean envelope so scoring is testable.)
+
+Determinism: seedable RNG so tests are reproducible; free-running (time-based) in
+the live app.
+
+SCENARIOS (ship these presets, selectable in the Dev Panel):
+  1. "Balanced lifter"      — asymmetry ~2%, low fatigue. Score high.
+  2. "Weak left side"       — asymmetry +12% favoring R. The flagship demo.
+  3. "Fatigue / grinder"    — asymmetry low but heavy fatigue; cue = end the set.
+  4. "Bad electrode"        — left contactQuality 0.4; cue = fix placement.
+  5. "Return-from-injury"   — asymmetry +18% then improving set over set.
+
+
+================================================================================
+6. ALGORITHMS  (core/dsp/ and core/scoring/)
+================================================================================
+Implement these as pure functions, each unit-tested with synthetic input.
+
+(a) EMG envelope (dsp/envelope.ts)
+    Input: stream of emgRaw. Rectify (abs), then moving-RMS over a ~100 ms window
+    (or low-pass). Output 0..1 after normalizing by the per-side MVC calibration.
+
+(b) Rep detection (dsp/repDetect.ts)
+    Operate on the IMU dominant-axis signal (and/or the EMG envelope). Detect rep
+    cycles via peak detection with a refractory period (no two peaks within
+    minRepMs). Each detected cycle defines a rep window [startT,endT]. Robust to
+    sim noise. Expose live rep count during a set.
+
+(c) Exercise classification (dsp/classify.ts)
+    v1 = TEMPLATE MATCHER: extract simple features from the first 1-2 reps
+    (dominant axis, range, tempo, accel signature) and pick the nearest
+    Exercise.motionSignature. Library: bench_press, back_squat, 'unknown'. Always
+    allow MANUAL override in the UI. (The sim knows the true exercise; run the
+    classifier anyway so "auto-detect" UX is real.)
+
+(d) Activation per rep (scoring/activation.ts)
+    For each rep window, compute mean and peak of the (calibrated) EMG envelope
+    per side -> activationL, activationR (0..1).
+
+(e) Symmetry score (scoring/symmetry.ts)
+    Per rep: symmetry = 100 * (1 - |L - R| / max(L + R, eps)).  (0..100; 100=equal)
+    Also leadingSide and leadDeltaPct = 100 * |L-R| / ((L+R)/2).
+    Per set: mean over reps (optionally weight middle reps).
+
+(f) Rep-quality composite (scoring/quality.ts)
+    quality = weighted blend of:
+        - symmetry (0..100)
+        - tempo consistency (low variance in rep duration across the set)
+        - range consistency (low variance in rangeProxy across the set)
+    Document weights as named constants (e.g. 0.5 / 0.25 / 0.25). This is the big
+    "REP QUALITY" ring number.
+
+(g) Fatigue index (scoring/fatigue.ts)
+    Trend of activation-peak decline AND/OR tempo lengthening across the set,
+    mapped to 0..1. (Proxy for the real EMG median-frequency shift; note that in
+    comments as the future real-hardware metric.)
+
+
+================================================================================
+7. COACHING ENGINE  (core/coach/)
+================================================================================
+Rule-based engine: takes a SetSummary (+ recent session context), returns exactly
+ONE Cue — the highest-priority firing rule. Rules are data in a ranked list, so
+they're easy to tune. Suggested ranking (highest first):
+
+  1. contactQuality bad on a side ->
+       "Left sensor signal is weak — reseat it and we'll re-measure."   (warn)
+  2. leadDeltaPct >= 10% ->
+       "Right side is leading by 12%. Next set, drive evenly off both sides."(warn)
+  3. fatigueIndex >= 0.6 ->
+       "Power's dropping fast — that's a good place to end the set."     (warn)
+  4. leadDeltaPct 5-10% ->
+       "Slight right-side lead. Stay even on the way up."                (info)
+  5. symmetry improved vs previous set ->
+       "Nice — that's more even than your last set."                    (good)
+  6. default ->
+       "Clean, balanced set. Keep that groove."                         (good)
+
+Fill in the actual side + number. Provide a cueLibrary keyed by exercise where
+wording differs ("drive off both feet" for squat vs "press evenly" for bench).
+Voice: speak cue.text via expo-speech when settings.voiceCues is on; always show
+it on the between-set card.
+
+
+================================================================================
+8. THE PIPELINE  (app side, wiring core -> UI)
+================================================================================
+  SensorSource (sim) --samples--> EnvelopeProcessor --> RepDetector
+        |                                                   |
+        +--> live waveform buffer (UI)            on rep complete -> RepMetrics
+                                                            |          (+haptic buzz)
+                                            on set end (rest detected or user tap)
+                                                            v
+                              build SetSummary (activation, symmetry, quality,
+                              fatigue) -> CoachingEngine -> Cue -> speak + show
+                                                            |
+                                                            v
+                                          append to Session in history store
+
+"Set end" detection: motion+EMG at baseline for > restThresholdMs (e.g. 4 s), OR
+user taps "End set". Then show the between-set card.
+
+Keep pipeline.ts framework-agnostic (pure functions/classes). The app wraps it in
+a hook (usePipeline) that holds React state and the waveform buffer.
+
+
+================================================================================
+9. SCREENS / UI  (app/ — Expo Router file-based routes)
+================================================================================
+Dark theme (see DESIGN). Phone-native layout. Routes (app/ directory):
+
+1. onboarding.tsx  (/onboarding)
+   - Brief value prop, then a guided CALIBRATION: "flex left… flex right…" with a
+     simulated MVC capture per side. Stores Calibration. Skippable with defaults.
+
+2. connect.tsx  (/connect)
+   - Simulated scan: two pods appear (L, R), animate to "connected", show battery
+     + contact-quality dots. Uses SensorSource.onStatus. A "Demo mode" badge.
+
+3. index.tsx / new-session  (/)
+   - Home: big "Start session" button. Shows auto-detected exercise once motion
+     begins, with a manual override (Bench Press / Back Squat).
+
+4. session/live.tsx  (/session/live)  *** the hero screen ***
+   - Two real-time EMG waveforms (L blue, R lime) stacked, scrolling (SVG path,
+     decimated buffer).
+   - Live rep counter (big number) + light haptic on each rep.
+   - Live SYMMETRY balance meter (tips L/R in real time).
+   - Per-pod contact-quality indicator.
+   - "End set" button.
+
+5. session/summary.tsx  (/session/summary)  (modal-style over live)
+   - REP QUALITY ring (0-100), L vs R activation bars ("Left pec 47% / Right pec
+     53%", Symmetry 90%), the single Cue spoken aloud + shown in a highlighted pill.
+   - Buttons: "Next set" / "End workout".
+
+6. session/[id].tsx  (/session/:id) — workout summary
+   - All sets in the session: per-set symmetry + quality, fatigue across sets, the
+     within-workout trend, one-line takeaway.
+
+7. history.tsx  (/history)
+   - List of past sessions (from AsyncStorage).
+   - SYMMETRY-OVER-TIME trend chart (react-native-gifted-charts) — the "am I
+     evening out?" retention hook. Filter by exercise.
+
+8. settings.tsx  (/settings)
+   - Voice cues on/off, haptics on/off, units, re-run calibration, clear history.
+
+9. dev.tsx  (/dev — also reachable as a slide-up sheet)  *** demo control room ***
+   - Sliders/toggles bound to SimController: asymmetry %, fatigue rate, noise,
+     L/R contact quality, rep count, tempo, "inject form breakdown".
+   - The 5 scenario preset buttons. This is how you drive a live phone demo.
+
+Use a tab bar or stack as appropriate; keep navigation obvious for a demo.
+
+
+================================================================================
+10. DESIGN SYSTEM  (match the concept one-pager)
+================================================================================
+NativeWind/Tailwind tokens (tailwind.config theme.extend.colors):
+  bg:      #0a0c10
+  panel:   #12161d
+  panel2:  #171c25
+  line:    #222936
+  text:    #e8edf4
+  muted:   #8b97a8
+  accent:  #c6ff3a   (EMG-signal lime; primary CTA, R side, "good")
+  accent2: #36e0d0   (cyan; symmetry, secondary)
+  left:    #36a2ff   (L side = blue)
+  right:   #c6ff3a   (R side = lime)
+  warn:    #ff8a5c
+
+Conventions: LEFT side is ALWAYS blue (#36a2ff), RIGHT side ALWAYS lime
+(#c6ff3a) everywhere (waveforms, bars, meters) so the user builds intuition.
+Rounded cards (~16-18px), generous spacing, big legible numbers, one accent per
+screen. Components: Card, Ring (SVG progress ring), BalanceMeter, WaveformView
+(SVG), CuePill, StatBar, Button. Status bar light-on-dark.
+
+
+================================================================================
+11. PROJECT STRUCTURE
+================================================================================
+  even/
+    package.json
+    app.json / app.config.ts        (Expo config)
+    tailwind.config.js              (NativeWind tokens)
+    babel.config.js                 (nativewind plugin)
+    metro.config.js
+    tsconfig.json                   (strict: true)
+    vitest.config.ts                (points at src/core)
+    src/
+      core/                         (PURE TS — no RN/Expo imports)
+        types.ts
+        sensors/
+          SensorSource.ts
+          SimulatedSensorSource.ts
+          BleSensorSource.ts        (stub w/ documented ble-plx GATT plan)
+          SimController.ts
+        sim/
+          rng.ts                    (seedable)
+          repModel.ts
+          motionModel.ts
+          scenarios.ts
+        dsp/
+          envelope.ts
+          repDetect.ts
+          classify.ts
+        scoring/
+          activation.ts
+          symmetry.ts
+          quality.ts
+          fatigue.ts
+        coach/
+          rules.ts
+          cueLibrary.ts
+          engine.ts
+        library/
+          exercises.ts              (bench_press, back_squat + motion templates)
+        pipeline.ts                 (wires processors; framework-agnostic)
+        __tests__/                  (vitest specs: sim, dsp, scoring, coach)
+      app/                          (Expo Router routes — see SCREENS)
+        _layout.tsx, index.tsx, onboarding.tsx, connect.tsx, history.tsx,
+        settings.tsx, dev.tsx,
+        session/_layout.tsx, session/live.tsx, session/summary.tsx, session/[id].tsx
+      store/                        (zustand: session, sensors, history, settings)
+      hooks/                        (useSensorSource, usePipeline, useSpeech)
+      components/                   (Card, Ring, BalanceMeter, WaveformView,
+                                     CuePill, StatBar, Button…)
+      lib/storage.ts                (AsyncStorage wrapper)
+      theme/                        (color tokens shared with tailwind)
+
+
+================================================================================
+12. MILESTONES (build in this order; demo on phone + confirm after each)
+================================================================================
+M0  Scaffold: `npx create-expo-app` (TS), Expo Router, NativeWind + tokens,
+    react-native-svg, dark theme, empty routed screens.
+    Done when: app opens in Expo Go on the phone, dark theme, you can navigate
+    between placeholder screens.
+
+M1  core/types + SensorSource interface + SimulatedSensorSource emitting samples
+    at 100Hz for L & R (timer-based) + seedable RNG + rep/motion models.
+    Done when: a vitest test logs realistic L/R sample streams; deterministic
+    with a seed.
+
+M2  DSP: envelope + rep detection + classifier. Unit tests with synthetic input.
+    Done when: a 10-rep simulated set yields detected rep count 10 (±0) across
+    the 5 scenarios in tests.
+
+M3  Scoring: activation, symmetry, quality, fatigue. Unit tests.
+    Done when: "Weak left side" -> leadingSide R, leadDeltaPct ~12%; "Balanced"
+    -> symmetry > 95.
+
+M4  LIVE SESSION screen: WaveformView (L blue / R lime via SVG, decimated),
+    live rep counter + haptic, live BalanceMeter; wired to SimulatedSensorSource
+    via useSensorSource/usePipeline.
+    Done when: pressing Start shows two live scrolling waveforms + rep count on
+    the phone, smooth.
+
+M5  Set-end detection + BETWEEN-SET CARD: Ring (quality), L/R StatBars, Symmetry,
+    CuePill; coaching engine returns one cue.
+    Done when: finishing a set shows the card with correct numbers for the active
+    scenario.
+
+M6  Voice cues (expo-speech, behind setting) + Pod pairing screen + Onboarding
+    calibration.
+    Done when: the cue is spoken aloud once per set; pairing + calibration work.
+
+M7  Persistence (AsyncStorage) + History dashboard + Workout summary (gifted-charts
+    symmetry trend).
+    Done when: sessions persist across app restarts; the symmetry-over-time chart
+    renders from stored sessions.
+
+M8  DEV / SIM PANEL with the 5 scenario presets + live sliders bound to
+    SimController. Design polish pass.
+    Done when: you can flip to "Weak left side" mid-demo and watch the app react.
+
+M9  BleSensorSource STUB + README (how to run in Expo Go, how to swap sim->real
+    later). Final lint/test pass.
+    Done when: README explains run steps; all vitest tests green; tsc strict clean.
+
+
+================================================================================
+13. ACCEPTANCE CRITERIA (overall "definition of done")
+================================================================================
+- `npm install` then `npx expo start` -> scan QR with Expo Go -> app launches on
+  a real phone with no console errors and no native build required.
+- A first-time user can: onboard+calibrate -> pair pods -> start a session ->
+  do a simulated set -> see live waveforms + rep count -> get a between-set card
+  with a SPOKEN cue -> finish workout -> see it in history with a trend chart.
+- LEFT is blue and RIGHT is lime consistently across every visualization.
+- The Dev Panel can reproduce all 5 scenarios and the UI/cues respond correctly.
+- core/ has zero React/React Native/Expo imports. All core logic has passing
+  vitest tests.
+- The SensorSource seam is real: swapping in the (stub) BleSensorSource requires
+  NO changes to any screen or store.
+- `npm run test` (vitest) passes; `tsc --noEmit` is clean under strict mode.
+
+
+================================================================================
+14. STRETCH / FUTURE (leave seams, don't build now)
+================================================================================
+- BleSensorSource: real Bluetooth via react-native-ble-plx (requires an Expo
+  custom dev build / EAS, NOT Expo Go). Document an intended GATT service with two
+  characteristics per pod (sample notify + status notify). Real EMG needs the
+  envelope computed in dsp/envelope.ts from raw — already built.
+- Background operation + earbud audio routing for cues mid-workout.
+- A thin WEB build reusing core/ unchanged (Expo for web or a separate Vite app),
+  purely for "send a friend a link" demos. core/ already supports this.
+- Real exercise library expansion + ML classifier (TF.js / on-device) replacing
+  the template matcher in dsp/classify.ts (same function signature).
+- Lower-body pod module, programs/progressions, PT/clinic multi-user mode.
+- Skill-sports mode (golf etc.): the insight shifts from SYMMETRY to SEQUENCING
+  (muscle fire-order: hips->torso->arms) and CONSISTENCY vs a template. A v2
+  product, NOT a setting — keep out of v1, but SensorSource + dsp envelope + rep
+  windowing all carry over.
+- Accounts/sync backend, export-to-coach, Apple Watch companion.
+
+================================================================================
+END OF SPEC
+================================================================================
